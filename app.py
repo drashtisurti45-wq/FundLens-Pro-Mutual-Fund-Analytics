@@ -400,6 +400,9 @@ def fetch_nav_data(scheme_code):
     except Exception as e:
         st.error(f"NAV data error: {e}")
         return pd.DataFrame()
+# agar scheme_code abhi tak bana nahi hai to default le lo
+if 'scheme_code' not in dir():
+    scheme_code = "120503"
 nav_df = fetch_nav_data(scheme_code)
 
 if nav_df is not None and not nav_df.empty:
