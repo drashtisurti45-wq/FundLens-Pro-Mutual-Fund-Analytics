@@ -409,7 +409,9 @@ if nav_df is not None and not nav_df.empty:
     display_fund_charts(nav_df)
 else:
     st.warning("Historical NAV data is not available.")
-
+if 'sector_df' not in dir():
+    import pandas as pd
+    sector_df = pd.DataFrame({"Sector": ["Equity"], "Value": [100]})
 fig = px.treemap(
     sector_df,
     path=["sector"],
