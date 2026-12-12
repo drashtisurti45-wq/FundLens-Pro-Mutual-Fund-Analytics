@@ -94,7 +94,296 @@ import requests
 import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime
+# PROFESSIONAL FUNDLENS PRO DESIGN
 
+st.markdown("""
+<style>
+.stApp {
+    background: #0B1220;
+    color: #F8FAFC;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    max-width: 1450px;
+}
+
+h1, h2, h3 {
+    color: #38BDF8 !important;
+    font-weight: 700 !important;
+}
+
+p, label, li {
+    color: #E2E8F0;
+}
+
+[data-testid="stSidebar"] {
+    background: #111C35;
+}
+
+[data-testid="stMetric"] {
+    background: #172554;
+    padding: 18px;
+    border: 1px solid #28466F;
+    border-radius: 14px;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #BAE6FD !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #FFFFFF !important;
+}
+
+.stButton > button {
+    background: #0284C7;
+    color: white;
+    border-radius: 9px;
+    border: 0;
+    font-weight: 600;
+    padding: 0.55rem 1rem;
+}
+
+.stButton > button:hover {
+    background: #0369A1;
+    color: white;
+    border: 1px solid #38BDF8;
+}
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #28466F;
+    border-radius: 10px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+import plotly.express as px
+import plotly.graph_objects as go
+import pandas as pd
+import numpy as np
+
+def display_fund_charts(nav_df):
+
+    df = nav_df.copy()
+    df["date"] = pd.to_datetime(df["date"])
+    df["nav"] = pd.to_numeric(df["nav"], errors="coerce")
+
+    df = (
+        df.dropna(subset=["date", "nav"])
+          .sort_values("date")
+          .drop_duplicates("date")
+    )
+
+    df["daily_return"] = df["nav"].pct_change()
+    df["cumulative_return"] = (
+        df["nav"] / df["nav"].iloc[0] - 1
+    ) * 100
+
+    df["running_peak"] = df["nav"].cummax()
+    df["drawdown"] = (
+        df["nav"] / df["running_peak"] - 1
+    ) * 100
+
+    df["rolling_volatility"] = (
+        df["daily_return"]
+        .rolling(30)
+        .std() * np.sqrt(252) * 100
+    )
+
+    st.subheader("Historical NAV Analysis")
+
+    # 1. NAV TREND
+    fig_nav = px.line(
+        df,
+        x="date",
+        y="nav",
+        title="Historical NAV Movement",
+        template="plotly_dark"
+    )
+    fig_nav.update_traces(line=dict(color="#38BDF8", width=2.5))
+    fig_nav.update_layout(
+        xaxis_title="Date",
+        yaxis_title="NAV (₹)",
+        hovermode="x unified"
+    )
+    st.plotly_chart(fig_nav, use_container_width=True)
+
+    # 2. CUMULATIVE RETURN
+    fig_return = px.area(
+        df,
+        x="date",
+        y="cumulative_return",
+        title="Cumulative Return (%)",
+        template="plotly_dark"
+    )
+    st.plotly_chart(fig_return, use_container_width=True)
+
+    # 3. DRAWDOWN
+    fig_drawdown = px.area(
+        df,
+        x="date",
+        y="drawdown",
+        title="Historical Drawdown (%)",
+        template="plotly_dark"
+    )
+    st.plotly_chart(fig_drawdown, use_container_width=True)
+
+    # 4. ROLLING VOLATILITY
+    fig_vol = px.line(
+        df,
+        x="date",
+        y="rolling_volatility",
+        title="30-Day Rolling Annualised Volatility (%)",
+        template="plotly_dark"
+    )
+    st.plotly_chart(fig_vol, use_container_width=True)
+
+    # 5. MONTHLY RETURNS HEATMAP
+    monthly = (
+        df.set_index("date")["nav"]
+          .resample("ME")
+          .last()
+          .pct_change() * 100
+    )
+
+    monthly_df = monthly.dropna().rename("return").reset_index()
+    monthly_df["year"] = monthly_df["date"].dt.year
+    monthly_df["month"] = monthly_df["date"].dt.month
+
+    heatmap_data = monthly_df.pivot(
+        index="year",
+        columns="month",
+        values="return"
+    )
+
+    month_names = {
+        1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr",
+        5: "May", 6: "Jun", 7: "Jul", 8: "Aug",
+        9: "Sep", 10: "Oct", 11: "Nov", 12: "Dec"
+    }
+
+    heatmap_data = heatmap_data.rename(columns=month_names)
+
+    fig_heatmap = px.imshow(
+        heatmap_data,
+        text_auto=".2f",
+        color_continuous_scale="RdYlGn",
+        title="Monthly Return Heatmap (%)",
+        aspect="auto",
+        template="plotly_dark"
+    )
+    st.plotly_chart(fig_heatmap, use_container_width=True)
+
+    # 6. DAILY RETURN DISTRIBUTION
+    returns = df["daily_return"].dropna() * 100
+
+    fig_hist = px.histogram(
+        returns,
+        nbins=50,
+        title="Daily Return Distribution (%)",
+        template="plotly_dark"
+    )
+    st.plotly_chart(fig_hist, use_container_width=True)
+
+    st.caption(
+        "Volatility uses daily NAV changes annualised using 252 "
+        "trading days. Mutual fund NAV observations are not necessarily "
+        "available on every calendar day."
+    )
+
+nav_df = fetch_nav(scheme_code)
+
+if nav_df is not None and not nav_df.empty:
+    display_fund_charts(nav_df)
+else:
+    st.warning("Historical NAV data is not available.")
+
+fig = px.treemap(
+    sector_df,
+    path=["sector"],
+    values="weight_pct",
+    color="weight_pct",
+    color_continuous_scale="Blues",
+    title="Mutual Fund Sector Allocation",
+    template="plotly_dark"
+)
+
+st.plotly_chart(fig, use_container_width=True)
+
+fig = px.pie(
+    market_cap_df,
+    names="market_cap",
+    values="weight_pct",
+    hole=0.55,
+    title="Market Capitalization Allocation",
+    template="plotly_dark"
+)
+
+fig.update_traces(textinfo="label+percent")
+st.plotly_chart(fig, use_container_width=True)
+
+st.title("Risk–Return Analysis")
+
+fig = px.scatter(
+    risk_df,
+    x="volatility",
+    y="cagr",
+    color="sharpe",
+    size="volatility",
+    hover_name="scheme_name",
+    color_continuous_scale="Viridis",
+    title="Mutual Fund Risk vs Return",
+    labels={
+        "volatility": "Annualised Risk (%)",
+        "cagr": "CAGR (%)",
+        "sharpe": "Sharpe Ratio"
+    },
+    template="plotly_dark"
+)
+
+st.plotly_chart(fig, use_container_width=True)
+
+
+st.title("Portfolio Correlation Analysis")
+
+fig = px.imshow(
+    correlation_df,
+    text_auto=".2f",
+    color_continuous_scale="RdBu_r",
+    zmin=-1,
+    zmax=1,
+    aspect="auto",
+    title="Mutual Fund Correlation Heatmap",
+    template="plotly_dark"
+)
+
+st.plotly_chart(fig, use_container_width=True)
+
+
+pages = [
+    "Home Dashboard",
+    "Fund Explorer",
+    "Performance Analysis",
+    "Fund Comparison",
+    "SIP Calculator",
+    "Lump Sum Calculator",
+    "Step-Up SIP Calculator",
+    "Portfolio Analysis",
+    "Market Capitalization Analysis",
+    "Sector Allocation Analysis",
+    "Risk-Return Analysis",
+    "Portfolio Correlation",
+    "AUM Analysis",
+    "Financial Learning Hub"
+]
+
+page = st.sidebar.radio(
+    "Select Module",
+    pages
+)
 # =====================================================
 # 1. PAGE CONFIGURATION
 # =====================================================
