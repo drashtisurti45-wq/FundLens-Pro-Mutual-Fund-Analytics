@@ -6,7 +6,24 @@ import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime
 
-
+def fetch_nav_data(scheme_code):
+    import requests
+    import pandas as pd
+    try:
+        url = f"https://api.mfapi.in/mf/{scheme_code}"
+        r = requests.get(url, timeout=20)
+        data = r.json()
+        nav_list = data.get("data", [])
+        if not nav_list:
+            return pd.DataFrame()
+        df = pd.DataFrame(nav_list)
+        df['date'] = pd.to_datetime(df['date'], format='%d-%m-%Y')
+        df['nav'] = pd.to_numeric(df['nav'])
+        df = df.sort_values('date')
+        return df
+    except Exception as e:
+        return pd.DataFrame()
+        
 # ======================================
 # FETCH HISTORICAL MUTUAL FUND NAV DATA
 # ======================================
