@@ -1,5 +1,93 @@
 
 import streamlit as st
+
+# -------------------------------
+# FUNDLENS PRO - CUSTOM THEME
+# -------------------------------
+
+st.markdown("""
+<style>
+
+/* Main application background */
+.stApp {
+    background-color: #0B1220;
+    color: #F8FAFC;
+}
+
+/* Main headings */
+h1, h2, h3, h4, h5 {
+    color: #38BDF8 !important;
+    font-weight: 700 !important;
+}
+
+/* Normal text */
+p, label, li, span {
+    color: #F8FAFC;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background-color: #111C35;
+}
+
+[data-testid="stSidebar"] * {
+    color: #F8FAFC !important;
+}
+
+/* Input boxes and dropdowns */
+.stTextInput input,
+.stNumberInput input,
+.stDateInput input {
+    background-color: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #38BDF8 !important;
+}
+
+/* Dropdown text */
+.stSelectbox div[data-baseweb="select"] {
+    background-color: #FFFFFF;
+    color: #111827;
+}
+
+/* Buttons */
+.stButton > button {
+    background-color: #0EA5E9;
+    color: #FFFFFF !important;
+    border-radius: 10px;
+    border: none;
+    font-weight: bold;
+}
+
+/* Metric cards */
+[data-testid="stMetric"] {
+    background-color: #172554;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #38BDF8;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #BAE6FD !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #FFFFFF !important;
+}
+
+/* Dataframes */
+[data-testid="stDataFrame"] {
+    border: 1px solid #38BDF8;
+    border-radius: 10px;
+}
+
+/* Links */
+a {
+    color: #38BDF8 !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
 import pandas as pd
 import numpy as np
 import requests
