@@ -12,7 +12,7 @@ from datetime import datetime
 # ======================================
 
 @st.cache_data(ttl=3600)
-def fetch_nav(scheme_code):
+def fetch_nav_data(scheme_code):
 
     try:
         url = f"https://api.mfapi.in/mf/{scheme_code}"
@@ -347,7 +347,7 @@ import pandas as pd
 import streamlit as st
 
 @st.cache_data(ttl=3600)
-def fetch_nav(scheme_code):
+def fetch_nav_data(scheme_code):
 
     try:
         url = f"https://api.mfapi.in/mf/{scheme_code}"
@@ -382,7 +382,7 @@ def fetch_nav(scheme_code):
     except Exception as e:
         st.error(f"NAV data error: {e}")
         return pd.DataFrame()
-nav_df = fetch_nav(scheme_code)
+nav_df = fetch_nav_data(scheme_code)
 
 if nav_df is not None and not nav_df.empty:
 
