@@ -341,7 +341,47 @@ def display_fund_charts(nav_df):
         "trading days. Mutual fund NAV observations are not necessarily "
         "available on every calendar day."
     )
+    
+import requests
+import pandas as pd
+import streamlit as st
 
+@st.cache_data(ttl=3600)
+def fetch_nav(scheme_code):
+
+    try:
+        url = f"https://api.mfapi.in/mf/{scheme_code}"
+
+        response = requests.get(url, timeout=20)
+        response.raise_for_status()
+
+        result = response.json()
+
+        if not result.get("data"):
+            return pd.DataFrame()
+
+        df = pd.DataFrame(result["data"])
+
+        df["date"] = pd.to_datetime(
+            df["date"],
+            format="%d-%m-%Y",
+            errors="coerce"
+        )
+
+        df["nav"] = pd.to_numeric(
+            df["nav"],
+            errors="coerce"
+        )
+
+        df = df.dropna(subset=["date", "nav"])
+
+        df = df.sort_values("date").reset_index(drop=True)
+
+        return df[["date", "nav"]]
+
+    except Exception as e:
+        st.error(f"NAV data error: {e}")
+        return pd.DataFrame()
 nav_df = fetch_nav(scheme_code)
 
 if nav_df is not None and not nav_df.empty:
