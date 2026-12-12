@@ -24,28 +24,6 @@ def fetch_nav_data(scheme_code):
     except Exception as e:
         return pd.DataFrame()
 
-nav_df = fetch_nav_data(scheme_code)
-
-if nav_df is not None and not nav_df.empty:
-
-    st.subheader("Historical NAV Movement")
-
-    fig = px.line(
-        nav_df,
-        x="date",
-        y="nav",
-        title="Historical NAV Trend",
-        template="plotly_dark"
-    )
-
-    st.plotly_chart(
-        fig,
-        use_container_width=True
-    )
-
-else:
-    st.warning("Historical NAV data is not available.")
-
 
 # ======================================
 # FETCH HISTORICAL MUTUAL FUND NAV DATA
