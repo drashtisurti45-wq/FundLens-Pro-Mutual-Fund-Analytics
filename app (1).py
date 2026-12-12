@@ -1,5 +1,58 @@
-
 import streamlit as st
+import pandas as pd
+import numpy as np
+import requests
+import plotly.express as px
+import plotly.graph_objects as go
+from datetime import datetime
+
+
+# ======================================
+# FETCH HISTORICAL MUTUAL FUND NAV DATA
+# ======================================
+
+@st.cache_data(ttl=3600)
+def fetch_nav(scheme_code):
+
+    try:
+        url = f"https://api.mfapi.in/mf/{scheme_code}"
+
+        response = requests.get(url, timeout=20)
+        response.raise_for_status()
+
+        data = response.json()
+
+        if "data" not in data or not data["data"]:
+            return pd.DataFrame()
+
+        df = pd.DataFrame(data["data"])
+
+        # Convert API columns
+        df["date"] = pd.to_datetime(
+            df["date"],
+            format="%d-%m-%Y",
+            errors="coerce"
+        )
+
+        df["nav"] = pd.to_numeric(
+            df["nav"],
+            errors="coerce"
+        )
+
+        # Clean and sort data
+        df = df.dropna(subset=["date", "nav"])
+
+        df = df.sort_values("date").reset_index(drop=True)
+
+        return df[["date", "nav"]]
+
+    except requests.exceptions.RequestException as e:
+        st.error(f"Unable to connect to NAV API: {e}")
+        return pd.DataFrame()
+
+    except (ValueError, KeyError, TypeError) as e:
+        st.error(f"Unable to process NAV data: {e}")
+        return pd.DataFrame()
 
 # -------------------------------
 # FUNDLENS PRO - CUSTOM THEME
@@ -88,12 +141,7 @@ a {
 </style>
 """, unsafe_allow_html=True)
 
-import pandas as pd
-import numpy as np
-import requests
-import plotly.express as px
-import plotly.graph_objects as go
-from datetime import datetime
+
 # PROFESSIONAL FUNDLENS PRO DESIGN
 
 st.markdown("""
@@ -294,6 +342,28 @@ def display_fund_charts(nav_df):
         "available on every calendar day."
     )
 
+nav_df = fetch_nav(scheme_code)
+
+if nav_df is not None and not nav_df.empty:
+
+    st.subheader("Historical NAV Movement")
+
+    fig = px.line(
+        nav_df,
+        x="date",
+        y="nav",
+        title="Historical NAV Trend",
+        template="plotly_dark"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+else:
+    st.warning("Historical NAV data is not available.")
+    
 nav_df = fetch_nav(scheme_code)
 
 if nav_df is not None and not nav_df.empty:
